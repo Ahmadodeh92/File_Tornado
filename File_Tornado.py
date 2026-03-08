@@ -43,28 +43,36 @@ def format_seconds(seconds: float) -> str:
 # -------------------
 class Collapsible(tk.Frame):
     def __init__(self, parent, text=""):
-        super().__init__(parent)
+        super().__init__(parent, bg="#ffffff", bd=1, relief="flat")
         self._open = tk.BooleanVar(value=False)
-        header = tk.Frame(self, bg="#c0c0c0")
-        header.pack(fill=tk.X)
+        
+        self.header = tk.Frame(self, bg="#f8f9fa", height=32)
+        self.header.pack(fill=tk.X)
+        self.header.pack_propagate(False)
+
         self.toggle_btn = tk.Button(
-            header, width=2, text="+", command=self._toggle, relief="flat", bg="#c0c0c0"
+            self.header, text="▶", font=("Segoe UI", 10),
+            command=self._toggle, relief="flat", bg="#f8f9fa", 
+            activebackground="#e9ecef", fg="#495057", width=2
         )
-        self.toggle_btn.pack(side=tk.LEFT)
+        self.toggle_btn.pack(side=tk.LEFT, padx=2)
+        
         tk.Label(
-            header, text=text, font=("MS Sans Serif", 10, "bold"), bg="#c0c0c0"
-        ).pack(side=tk.LEFT, padx=6)
-        self.container = tk.Frame(self, bg="#dcdcdc")
+            self.header, text=text, font=("Segoe UI", 9, "bold"), 
+            bg="#f8f9fa", fg="#212529"
+        ).pack(side=tk.LEFT, padx=5)
+        
+        self.container = tk.Frame(self, bg="#ffffff")
 
     def _toggle(self):
         if self._open.get():
             self.container.forget()
             self._open.set(False)
-            self.toggle_btn.config(text="+")
+            self.toggle_btn.config(text="▶")
         else:
-            self.container.pack(fill=tk.X, padx=6, pady=4)
+            self.container.pack(fill=tk.X, padx=10, pady=5)
             self._open.set(True)
-            self.toggle_btn.config(text="−")
+            self.toggle_btn.config(text="▼")
 
 
 # -------------------
@@ -73,183 +81,211 @@ class Collapsible(tk.Frame):
 class BackupRestoreApp(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Backup & Restore Utility")
-        self.geometry("1024x720")
-        self.minsize(900, 600)
-        self.configure(bg="#dcdcdc")
+        self.title("File Tornado - Backup & Restore")
+        self.geometry("1100x750")
+        self.minsize(1000, 700)
+        self.configure(bg="#f5f6f7")
+        
+        self._setup_styles()
         self._build_ui()
 
+    def _setup_styles(self):
+        self.style = ttk.Style()
+        self.style.theme_use("clam")
+        
+        # Configure colors
+        bg_color = "#f5f6f7"
+        primary_color = "#0078d4"
+        
+        self.style.configure("TFrame", background=bg_color)
+        self.style.configure("TLabel", background=bg_color, font=("Segoe UI", 10))
+        self.style.configure("Header.TLabel", font=("Segoe UI", 18, "bold"), foreground="#201f1e")
+        
+        self.style.configure("Action.TButton", font=("Segoe UI", 10, "bold"), padding=10)
+        self.style.configure("TCheckbutton", background=bg_color, font=("Segoe UI", 10))
+        
+        self.style.configure("Card.TLabelframe", background="#ffffff", relief="flat", borderwidth=1)
+        self.style.configure("Card.TLabelframe.Label", font=("Segoe UI", 10, "bold"), foreground="#444")
+
     def _build_ui(self):
+        # Header
+        header_frame = tk.Frame(self, bg="#ffffff", height=70, bd=0, highlightthickness=1, highlightbackground="#e1e1e1")
+        header_frame.pack(fill=tk.X)
+        header_frame.pack_propagate(False)
+        
         tk.Label(
-            self,
-            text="Backup / Restore Utility",
-            font=("Arial", 18, "bold"),
-            bg="#dcdcdc",
-        ).pack(pady=10)
+            header_frame, text="File Tornado", font=("Segoe UI", 20, "bold"),
+            bg="#ffffff", fg="#0078d4"
+        ).pack(side=tk.LEFT, padx=25, pady=10)
+        
+        tk.Label(
+            header_frame, text="Backup & Restore Utility", font=("Segoe UI", 10),
+            bg="#ffffff", fg="#605e5c"
+        ).pack(side=tk.LEFT, pady=(18, 10))
 
-        frame = tk.Frame(self, bg="#dcdcdc")
-        frame.pack(fill=tk.BOTH, expand=True, padx=8, pady=4)
+        main_content = tk.Frame(self, bg="#f5f6f7")
+        main_content.pack(fill=tk.BOTH, expand=True, padx=20, pady=20)
 
+        # Left Column
+        left_col = tk.Frame(main_content, bg="#f5f6f7")
+        left_col.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+        # Variables
         self.src_var = tk.StringVar()
         self.dst_var = tk.StringVar()
         self.mode_var = tk.StringVar(value="copy")
         self.full_backup_var = tk.BooleanVar(value=False)
         self.progress_pct_var = tk.StringVar(value="0%")
         self.eta_var = tk.StringVar(value="ETA: N/A")
-        self.current_file_var = tk.StringVar(value="")
+        self.current_file_var = tk.StringVar(value="Ready")
 
-        # File categories
+        # Configuration Card
+        config_card = ttk.LabelFrame(left_col, text=" Configuration ", style="Card.TLabelframe")
+        config_card.pack(fill=tk.X, pady=(0, 15))
+        
+        inner_config = tk.Frame(config_card, bg="#ffffff", padx=15, pady=15)
+        inner_config.pack(fill=tk.X)
+
+        # Source
+        src_row = tk.Frame(inner_config, bg="#ffffff")
+        src_row.pack(fill=tk.X, pady=5)
+        tk.Label(src_row, text="Source Folder", bg="#ffffff", font=("Segoe UI", 9, "bold"), fg="#605e5c").pack(anchor="w")
+        
+        src_input_row = tk.Frame(src_row, bg="#ffffff")
+        src_input_row.pack(fill=tk.X)
+        ttk.Entry(src_input_row, textvariable=self.src_var).pack(side=tk.LEFT, fill=tk.X, expand=True, pady=5)
+        ttk.Button(src_input_row, text="Browse", width=10, command=self._select_source).pack(side=tk.LEFT, padx=(5, 0))
+
+        # Destination
+        dst_row = tk.Frame(inner_config, bg="#ffffff")
+        dst_row.pack(fill=tk.X, pady=10)
+        tk.Label(dst_row, text="Destination Folder", bg="#ffffff", font=("Segoe UI", 9, "bold"), fg="#605e5c").pack(anchor="w")
+        
+        dst_input_row = tk.Frame(dst_row, bg="#ffffff")
+        dst_input_row.pack(fill=tk.X)
+        ttk.Entry(dst_input_row, textvariable=self.dst_var).pack(side=tk.LEFT, fill=tk.X, expand=True, pady=5)
+        ttk.Button(dst_input_row, text="Browse", width=10, command=self._select_dest).pack(side=tk.LEFT, padx=(5, 0))
+
+        # Options
+        opt_row = tk.Frame(inner_config, bg="#ffffff")
+        opt_row.pack(fill=tk.X, pady=(10, 0))
+        ttk.Checkbutton(
+            opt_row, text="Full Backup (Include all file types)", 
+            variable=self.full_backup_var
+        ).pack(side=tk.LEFT)
+
+        # Progress Card
+        progress_card = ttk.LabelFrame(left_col, text=" Progress ", style="Card.TLabelframe")
+        progress_card.pack(fill=tk.X, pady=(0, 15))
+        
+        inner_prog = tk.Frame(progress_card, bg="#ffffff", padx=15, pady=15)
+        inner_prog.pack(fill=tk.X)
+
+        status_row = tk.Frame(inner_prog, bg="#ffffff")
+        status_row.pack(fill=tk.X, pady=(0, 5))
+        tk.Label(status_row, textvariable=self.current_file_var, bg="#ffffff", font=("Segoe UI", 9), fg="#605e5c").pack(side=tk.LEFT)
+        tk.Label(status_row, textvariable=self.progress_pct_var, bg="#ffffff", font=("Segoe UI", 10, "bold"), fg="#0078d4").pack(side=tk.RIGHT)
+
+        self.progress = ttk.Progressbar(inner_prog, orient=tk.HORIZONTAL, mode="determinate")
+        self.progress.pack(fill=tk.X, pady=5)
+        
+        tk.Label(inner_prog, textvariable=self.eta_var, bg="#ffffff", font=("Segoe UI", 9), fg="#605e5c").pack(anchor="e")
+
+        # Log Card
+        log_card = ttk.LabelFrame(left_col, text=" Activity Log ", style="Card.TLabelframe")
+        log_card.pack(fill=tk.BOTH, expand=True)
+        
+        log_inner = tk.Frame(log_card, bg="#ffffff", padx=2, pady=2)
+        log_inner.pack(fill=tk.BOTH, expand=True)
+        
+        self.log_text = tk.Text(
+            log_inner, height=10, wrap=tk.NONE, state=tk.DISABLED, 
+            font=("Consolas", 9), bg="#fafafa", fg="#333", borderwidth=0
+        )
+        self.log_text.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        
+        vscroll = ttk.Scrollbar(log_inner, orient=tk.VERTICAL, command=self.log_text.yview)
+        vscroll.pack(side=tk.RIGHT, fill=tk.Y)
+        self.log_text.config(yscrollcommand=vscroll.set)
+
+        # Right Column (Extensions)
+        right_col = tk.Frame(main_content, bg="#f5f6f7", width=300)
+        right_col.pack(side=tk.RIGHT, fill=tk.Y, padx=(20, 0))
+        right_col.pack_propagate(False)
+
+        ext_card = ttk.LabelFrame(right_col, text=" File Types ", style="Card.TLabelframe")
+        ext_card.pack(fill=tk.BOTH, expand=True)
+
+        self.right_canvas = tk.Canvas(ext_card, bg="#ffffff", highlightthickness=0)
+        self.right_scroll = ttk.Scrollbar(ext_card, orient=tk.VERTICAL, command=self.right_canvas.yview)
+        self.right_canvas.configure(yscrollcommand=self.right_scroll.set)
+        
+        self.right_scroll.pack(side=tk.RIGHT, fill=tk.Y)
+        self.right_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        
+        self.ext_frame = tk.Frame(self.right_canvas, bg="#ffffff")
+        self.right_canvas.create_window((0, 0), window=self.ext_frame, anchor="nw", width=280)
+        
+        self.ext_frame.bind("<Configure>", lambda e: self.right_canvas.configure(scrollregion=self.right_canvas.bbox("all")))
+
+        # Controls Footer
+        footer = tk.Frame(self, bg="#ffffff", height=80, bd=0, highlightthickness=1, highlightbackground="#e1e1e1")
+        footer.pack(fill=tk.X, side=tk.BOTTOM)
+        footer.pack_propagate(False)
+        
+        btn_container = tk.Frame(footer, bg="#ffffff")
+        btn_container.pack(expand=True)
+
+        self.start_btn = tk.Button(
+            btn_container, text="START BACKUP", font=("Segoe UI", 10, "bold"),
+            bg="#0078d4", fg="white", activebackground="#005a9e", activeforeground="white",
+            relief="flat", width=20, pady=10, command=self._start
+        )
+        self.start_btn.pack(side=tk.LEFT, padx=10)
+        
+        self.pause_btn = tk.Button(
+            btn_container, text="PAUSE", font=("Segoe UI", 10, "bold"),
+            bg="#f3f2f1", fg="#323130", activebackground="#edebe9",
+            relief="flat", width=15, pady=10, state=tk.DISABLED, command=self._toggle_pause
+        )
+        self.pause_btn.pack(side=tk.LEFT, padx=10)
+        
+        self.stop_btn = tk.Button(
+            btn_container, text="STOP", font=("Segoe UI", 10, "bold"),
+            bg="#f3f2f1", fg="#a4262c", activebackground="#fde7e9",
+            relief="flat", width=15, pady=10, state=tk.DISABLED, command=self._stop
+        )
+        self.stop_btn.pack(side=tk.LEFT, padx=10)
+
+        # File categories data
         self.categories = {
-            "Documents": [
-                ".pdf",
-                ".doc",
-                ".docx",
-                ".xls",
-                ".xlsx",
-                ".ppt",
-                ".pptx",
-                ".txt",
-                ".rtf",
-                ".odt",
-                ".md",
-                ".csv",
-            ],
+            "Documents": [".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".rtf", ".odt", ".md", ".csv"],
             "Audio": [".mp3", ".wav", ".flac", ".aac", ".ogg", ".m4a", ".wma"],
             "Video": [".mp4", ".avi", ".mkv", ".mov", ".wmv", ".flv", ".webm", ".m4v"],
-            "Images": [
-                ".jpg",
-                ".jpeg",
-                ".png",
-                ".gif",
-                ".bmp",
-                ".tiff",
-                ".svg",
-                ".heic",
-                ".heif",
-            ],
+            "Images": [".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tiff", ".svg", ".heic", ".heif"],
             "Compressed": [".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz"],
             "Executables": [".exe", ".msi", ".apk", ".jar"],
         }
 
-        self.ext_vars = {
-            cat: {ext: tk.BooleanVar(value=False) for ext in exts}
-            for cat, exts in self.categories.items()
-        }
-        self.cat_all_vars = {
-            cat: tk.BooleanVar(value=False) for cat in self.categories.keys()
-        }
-
-        # Source
-        src_row = tk.Frame(frame, bg="#dcdcdc")
-        src_row.pack(fill=tk.X, pady=2)
-        tk.Label(src_row, text="Source:", bg="#dcdcdc").pack(side=tk.LEFT)
-        tk.Entry(src_row, textvariable=self.src_var, width=80).pack(
-            side=tk.LEFT, padx=6
-        )
-        tk.Button(src_row, text="Select", command=self._select_source).pack(
-            side=tk.LEFT
-        )
-
-        # Destination
-        dst_row = tk.Frame(frame, bg="#dcdcdc")
-        dst_row.pack(fill=tk.X, pady=2)
-        tk.Label(dst_row, text="Destination:", bg="#dcdcdc").pack(side=tk.LEFT)
-        tk.Entry(dst_row, textvariable=self.dst_var, width=80).pack(
-            side=tk.LEFT, padx=6
-        )
-        tk.Button(dst_row, text="Select", command=self._select_dest).pack(side=tk.LEFT)
-
-        # Full backup
-        tk.Checkbutton(
-            frame,
-            text="Full Backup (ignore extensions)",
-            variable=self.full_backup_var,
-            bg="#dcdcdc",
-        ).pack(anchor="w", pady=4)
-
-        # Body
-        body = tk.Frame(frame, bg="#dcdcdc")
-        body.pack(fill=tk.BOTH, expand=True)
-
-        # Left: controls + log
-        left = tk.Frame(body, bg="#dcdcdc")
-        left.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-
-        # Start/pause/stop buttons
-        btn_row = tk.Frame(left, bg="#dcdcdc")
-        btn_row.pack(fill=tk.X, pady=4)
-        self.start_btn = tk.Button(btn_row, text="Start", width=14, command=self._start)
-        self.start_btn.pack(side=tk.LEFT, padx=4)
-        self.pause_btn = tk.Button(
-            btn_row,
-            text="Pause",
-            width=12,
-            state=tk.DISABLED,
-            command=self._toggle_pause,
-        )
-        self.pause_btn.pack(side=tk.LEFT, padx=4)
-        self.stop_btn = tk.Button(
-            btn_row, text="Stop", width=12, state=tk.DISABLED, command=self._stop
-        )
-        self.stop_btn.pack(side=tk.LEFT, padx=4)
-
-        # Activity Log
-        log_frame = tk.LabelFrame(left, text="Activity Log", bg="white")
-        log_frame.pack(fill=tk.BOTH, expand=True, pady=(6, 2))
-        self.log_text = tk.Text(
-            log_frame, height=16, wrap=tk.NONE, state=tk.DISABLED, font=("Courier", 10)
-        )
-        self.log_text.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        vscroll = tk.Scrollbar(
-            log_frame, orient=tk.VERTICAL, command=self.log_text.yview
-        )
-        vscroll.pack(side=tk.RIGHT, fill=tk.Y)
-        hscroll = tk.Scrollbar(
-            log_frame, orient=tk.HORIZONTAL, command=self.log_text.xview
-        )
-        hscroll.pack(side=tk.BOTTOM, fill=tk.X)
-        self.log_text.config(yscrollcommand=vscroll.set, xscrollcommand=hscroll.set)
-
-        # Right: extensions
-        right = tk.Frame(body, bg="#dcdcdc")
-        right.pack(side=tk.LEFT, fill=tk.Y, padx=(8, 0))
-
-        self.right_canvas = tk.Canvas(right, bg="#dcdcdc", width=360, height=400)
-        self.right_scroll = tk.Scrollbar(
-            right, orient=tk.VERTICAL, command=self.right_canvas.yview
-        )
-        self.right_canvas.configure(yscrollcommand=self.right_scroll.set)
-        self.right_scroll.pack(side=tk.RIGHT, fill=tk.Y)
-        self.right_canvas.pack(side=tk.LEFT, fill=tk.Y)
-        self.ext_frame = tk.Frame(self.right_canvas, bg="#dcdcdc")
-        self.right_canvas.create_window((0, 0), window=self.ext_frame, anchor="nw")
-        self.ext_frame.bind(
-            "<Configure>",
-            lambda e: self.right_canvas.configure(
-                scrollregion=self.right_canvas.bbox("all")
-            ),
-        )
+        self.ext_vars = {cat: {ext: tk.BooleanVar(value=False) for ext in exts} for cat, exts in self.categories.items()}
+        self.cat_all_vars = {cat: tk.BooleanVar(value=False) for cat in self.categories.keys()}
 
         for cat in self.categories:
             cframe = Collapsible(self.ext_frame, text=cat)
-            cframe.pack(fill=tk.X, pady=2)
+            cframe.pack(fill=tk.X, pady=1)
+            
             tk.Checkbutton(
-                cframe.container,
-                text="Select All",
-                variable=self.cat_all_vars[cat],
-                command=lambda c=cat: self._on_cat_select(c),
-                bg="#dcdcdc",
-            ).grid(row=0, column=0, sticky="w")
+                cframe.container, text="Select All", variable=self.cat_all_vars[cat],
+                command=lambda c=cat: self._on_cat_select(c), bg="#ffffff",
+                font=("Segoe UI", 9, "italic"), fg="#0078d4", activebackground="#ffffff"
+            ).grid(row=0, column=0, sticky="w", pady=(0, 5))
+            
             for i, ext in enumerate(self.categories[cat], start=1):
                 tk.Checkbutton(
-                    cframe.container,
-                    text=ext,
-                    variable=self.ext_vars[cat][ext],
-                    command=self._on_individual_toggle,
-                    bg="#dcdcdc",
-                ).grid(
-                    row=(i - 1) // 5 + 1, column=(i - 1) % 5, sticky="w", padx=4, pady=2
-                )
+                    cframe.container, text=ext, variable=self.ext_vars[cat][ext],
+                    command=self._on_individual_toggle, bg="#ffffff",
+                    activebackground="#ffffff", font=("Segoe UI", 9)
+                ).grid(row=(i - 1) // 3 + 1, column=(i - 1) % 3, sticky="w", padx=2, pady=1)
 
     # -------------------
     # Handlers
